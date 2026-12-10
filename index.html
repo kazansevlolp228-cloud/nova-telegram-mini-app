@@ -9,14 +9,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="app.js?v=6" defer></script>
+  <script src="app.js?v=7" defer></script>
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#home" aria-label="NOVA — главная"><span class="brand-spark">✦</span><span>NOVA</span></a>
+      <a class="brand" href="#home" data-screen-link="home" aria-label="NOVA — главная"><span class="brand-spark">✦</span><span>NOVA</span></a>
       <div class="top-actions">
         <button class="icon-button bell-button" type="button" data-action="notifications" aria-label="Уведомления"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
         <button class="avatar avatar-small" type="button" data-screen-link="profile" aria-label="Открыть профиль"><span id="avatar-initial">N</span></button>
@@ -77,7 +77,7 @@
         </section>
 
         <section class="section-block skill-block">
-          <div class="section-heading"><h2>Топ умелки</h2><span class="section-caption">с чего начать</span></div>
+          <div class="section-heading"><h2>Топ умелки</h2><button class="text-link suggest-link" type="button" data-action="suggest">Предложить новое <span aria-hidden="true">↗</span></button></div>
           <div class="top-skill-grid">
             <button class="top-skill blue" type="button" data-prompt="Помоги придумать визуальную идею для моей задачи и составь подробное описание: "><b>Художник</b><span>идея и стиль для изображения</span><i>↗</i><span class="skill-doodle">✳</span></button>
             <button class="top-skill gold" type="button" data-prompt="Помоги сравнить варианты покупки. Уточни бюджет, а затем составь критерии выбора: "><b>Шопинг-<br>ассистент</b><span>выбор по моим критериям</span><i>↗</i><span class="skill-doodle">◇</span></button>
@@ -113,11 +113,27 @@
       <section class="screen profile-screen" id="screen-profile" data-screen="profile" aria-labelledby="profile-title">
         <div class="profile-hero"><button class="icon-button profile-settings" type="button" data-action="settings" aria-label="Настройки">⚙</button><div class="profile-avatar"><span id="profile-initial">N</span><i>✦</i></div><h1 id="profile-title">Мой профиль</h1><p id="profile-handle">Личное пространство NOVA</p></div>
         <div class="profile-card"><b>Мои идеи</b><span>Создавай запросы и возвращайся к проектам в чате с NOVA.</span><button class="primary-button" type="button" data-action="start">Начать разговор <span>↗</span></button></div>
-        <div class="settings-list"><button type="button" data-action="about"><span>✦</span><b>О приложении NOVA</b><i>›</i></button><button type="button" data-action="services-info"><span>◇</span><b>Подключение сервисов</b><small>Позже</small></button></div>
+        <div class="settings-list"><button type="button" data-action="theme"><span aria-hidden="true">◐</span><b>Изменить тему</b><small data-theme-summary>Как в Telegram</small><i aria-hidden="true">›</i></button><button type="button" data-action="suggest"><span aria-hidden="true">＋</span><b>Предложить новое</b><i aria-hidden="true">›</i></button><button type="button" data-action="about"><span>✦</span><b>О приложении NOVA</b><i>›</i></button><button type="button" data-action="services-info"><span>◇</span><b>Подключение сервисов</b><small>Позже</small></button></div>
+      </section>
+
+      <section class="screen settings-screen" id="screen-settings" data-screen="settings" aria-labelledby="settings-title">
+        <button class="back-link" type="button" data-screen-link="profile">← Назад к профилю</button>
+        <div class="settings-hero">
+          <p class="eyebrow">ЛИЧНОЕ ПРОСТРАНСТВО</p>
+          <h1 id="settings-title">Настройки</h1>
+          <p class="page-lead">Настрой внешний вид NOVA на этом устройстве.</p>
+        </div>
+        <fieldset class="theme-options" id="theme-options">
+          <legend>Тема оформления</legend>
+          <label><input type="radio" name="nova-theme" value="auto" checked><span><b>Как в Telegram</b><small>В браузере — как на устройстве</small></span></label>
+          <label><input type="radio" name="nova-theme" value="light"><span><b>Светлая</b><small>Тёплый фон и светлые карточки</small></span></label>
+          <label><input type="radio" name="nova-theme" value="dark"><span><b>Тёмная</b><small>Тёмный фон и мягкие акценты</small></span></label>
+        </fieldset>
+        <p class="note" id="theme-status" role="status">Выбор применяется сразу.</p>
       </section>
 
       <section class="screen chat-screen" id="screen-chat" data-screen="chat" aria-labelledby="chat-title">
-        <button class="back-link" type="button" data-screen-link="home">← Назад</button>
+        <button class="back-link" type="button" data-action="close-composer">← Назад</button>
         <div class="chat-intro"><span class="chat-spark">✦</span><p class="eyebrow">NOVA СЛУШАЕТ</p><h1 id="chat-title">Чем помочь?</h1><p class="page-lead">Опиши задачу своими словами. Ответ появится в этом Telegram-чате.</p></div>
         <div class="chat-suggestions"><button class="chat-chip" type="button" data-prompt="Составь план моей идеи из пяти простых шагов: ">Составить план</button><button class="chat-chip" type="button" data-prompt="Помоги придумать идею для моего проекта. Сначала задай один вопрос.">Найти идею</button></div>
         <form class="composer" id="prompt-form"><label class="visually-hidden" for="prompt">Запрос для NOVA</label><textarea id="prompt" name="prompt" rows="4" maxlength="2000" placeholder="Расскажи NOVA, что нужно сделать…" required></textarea><div class="composer-bottom"><span id="counter">0 / 2000</span><button class="send-button" id="send-button" type="submit"><span>Отправить</span><span aria-hidden="true">↑</span></button></div></form>

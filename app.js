@@ -1,5 +1,7 @@
 (() => {
-  const tg = window.Telegram?.WebApp;
+  const webApp = window.Telegram?.WebApp;
+  const tg = webApp && (webApp.initData || (webApp.platform && webApp.platform !== "unknown"))
+    ? webApp : null;
   const form = document.querySelector("#prompt-form");
   const input = document.querySelector("#prompt");
   const counter = document.querySelector("#counter");
@@ -10,16 +12,64 @@
   const emptySearch = document.querySelector("#empty-search");
   let toastTimer;
 
-  if (tg) {
-    tg.ready();
-    tg.expand();
-    try {
-      tg.setHeaderColor?.("#fff8f1");
-      tg.setBackgroundColor?.("#fff8f1");
-    } catch (_) {
-      // Older Telegram clients may not support color controls.
-    }
+  const themeOptions = document.querySelector("#theme-options");
+  const themeStatus = document.querySelector("#theme-status");
+  const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+  const themes = { auto: "Как в Telegram", light: "Светлая", dark: "Тёмная" };
+  const themeStorageKey = "nova:theme";
+  let theme = "auto";
+  try {
+    const savedTheme = window.localStorage.getItem(themeStorageKey);
+    if (Object.prototype.hasOwnProperty.call(themes, savedTheme)) theme = savedTheme;
+  } catch (_) {
+    // The theme is still usable in clients that disallow local storage.
   }
+
+  if (tg) {
+    tg.ready?.();
+    tg.expand?.();
+  }
+
+  const renderTheme = () => {
+    const automatic = tg?.colorScheme === "dark" || tg?.colorScheme === "light"
+      ? tg.colorScheme : systemTheme.matches ? "dark" : "light";
+    const active = theme === "auto" ? automatic : theme;
+    const background = active === "dark" ? "#151320" : "#fffaf4";
+    document.documentElement.dataset.theme = active;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", background);
+    document.querySelectorAll('input[name="nova-theme"]').forEach((option) => {
+      option.checked = option.value === theme;
+    });
+    document.querySelectorAll("[data-theme-summary]").forEach((element) => {
+      element.textContent = themes[theme];
+    });
+    try {
+      // The Telegram JavaScript bridge also accepts the named theme color on older clients.
+      tg?.setHeaderColor?.(tg?.isVersionAtLeast?.("6.9") ? background : "bg_color");
+      tg?.setBackgroundColor?.(background);
+    } catch (_) {
+      // The page theme works independently of the Telegram chrome.
+    }
+  };
+
+  themeOptions?.addEventListener("change", (event) => {
+    const choice = event.target.value;
+    if (!Object.prototype.hasOwnProperty.call(themes, choice)) return;
+    theme = choice;
+    let saved = true;
+    try {
+      window.localStorage.setItem(themeStorageKey, theme);
+    } catch (_) {
+      saved = false;
+    }
+    renderTheme();
+    if (themeStatus) themeStatus.textContent = saved
+      ? "Тема применена и сохранена на этом устройстве."
+      : "Тема применена. Этот клиент не сохраняет выбор между запусками.";
+  });
+  systemTheme.addEventListener?.("change", renderTheme);
+  tg?.onEvent?.("themeChanged", renderTheme);
+  renderTheme();
 
   const showToast = (message) => {
     if (!toast) return;
@@ -29,6 +79,13 @@
     toastTimer = window.setTimeout(() => toast.classList.remove("show"), 2600);
   };
 
+  const chatTitle = document.querySelector("#chat-title");
+  const chatLead = document.querySelector(".chat-intro .page-lead");
+  const chatSuggestions = document.querySelector(".chat-suggestions");
+  const suggestionPrefix = "У меня предложение по NOVA: ";
+  const drafts = { task: "", suggestion: "" };
+  let composerMode = "task";
+  let returnScreen = "home";
   let enterAnimation;
   let focusTimer;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -39,7 +96,7 @@
     enterAnimation?.cancel();
     window.clearTimeout(focusTimer);
     document.querySelectorAll(".screen").forEach((screen) => screen.classList.toggle("active", screen === target));
-    const navScreen = screenName === "chat" || screenName === "profile" ? "" : screenName;
+    const navScreen = screenName === "home" || screenName === "catalog" ? screenName : "";
     document.querySelectorAll(".nav-item").forEach((item) => {
       const current = item.dataset.screenLink === navScreen;
       item.classList.toggle("active", current);
@@ -57,6 +114,7 @@
         duration: 230, easing: "cubic-bezier(.22,.7,.25,1)",
       });
     }
+    if (screenName === "settings") target.querySelector("input:checked")?.focus({ preventScroll: true });
     if (screenName === "chat") {
       focusTimer = window.setTimeout(() => input?.focus({ preventScroll: true }), reducedMotion.matches ? 0 : 175);
     }
@@ -79,22 +137,42 @@
   };
 
   document.querySelectorAll("[data-screen-link]").forEach((button) => {
-    button.addEventListener("click", () => goTo(button.dataset.screenLink));
+    button.addEventListener("click", (event) => {
+      if (button.tagName === "A") event.preventDefault();
+      goTo(button.dataset.screenLink);
+    });
   });
 
+  const openComposer = (mode = "task", preset) => {
+    if (!input) return;
+    const origin = document.querySelector(".screen.active")?.dataset.screen;
+    if (origin && origin !== "chat") returnScreen = origin;
+    drafts[composerMode] = input.value;
+    composerMode = mode;
+    const suggestion = mode === "suggestion";
+    input.value = preset ?? drafts[mode];
+    input.placeholder = suggestion
+      ? "Например: добавь шаблон для планирования недели…"
+      : "Расскажи NOVA, что нужно сделать…";
+    if (chatTitle) chatTitle.textContent = suggestion ? "Что добавить в NOVA?" : "Чем помочь?";
+    if (chatLead) chatLead.textContent = suggestion
+      ? "Напиши идею или подскажи, чего не хватает. Она отправится в твой чат с NOVA только после нажатия «Отправить»."
+      : "Опиши задачу своими словами. Ответ появится в этом Telegram-чате.";
+    if (chatSuggestions) chatSuggestions.hidden = suggestion;
+    if (status) {
+      status.classList.remove("error");
+      status.textContent = tg
+        ? (suggestion ? "Пока это черновик. Отправка не создаёт заявку в поддержку." : "Уточни запрос или отправь его NOVA — ответ придёт в Telegram.")
+        : "Демо-режим: для отправки открой Mini App через Telegram.";
+    }
+    if (sendButton) sendButton.disabled = false;
+    updateCounter();
+    goTo("chat");
+    if (origin === "chat") input.focus({ preventScroll: true });
+  };
+
   document.querySelectorAll("[data-prompt]").forEach((button) => {
-    button.addEventListener("click", () => {
-      if (!input) return;
-      input.value = button.dataset.prompt || "";
-      updateCounter();
-      if (status) {
-        status.classList.remove("error");
-        status.textContent = tg
-          ? "Уточни запрос или отправь его NOVA — ответ придёт в Telegram."
-          : "Демо-режим: для отправки открой Mini App через Telegram.";
-      }
-      goTo("chat");
-    });
+    button.addEventListener("click", () => openComposer("task", button.dataset.prompt || ""));
   });
 
   searchInput?.addEventListener("input", searchSkills);
@@ -116,12 +194,16 @@
     button.addEventListener("click", () => {
       switch (button.dataset.action) {
         case "start":
-          goTo("chat");
+          openComposer();
           break;
         case "new-project":
-          if (input) input.value = "Помоги начать новый проект. Сначала уточни его цель и предложи первые шаги.";
-          updateCounter();
-          goTo("chat");
+          openComposer("task", "Помоги начать новый проект. Сначала уточни его цель и предложи первые шаги.");
+          break;
+        case "close-composer":
+          goTo(returnScreen);
+          break;
+        case "suggest":
+          openComposer("suggestion");
           break;
         case "search":
           goTo("catalog");
@@ -135,10 +217,8 @@
           break;
         case "settings":
         case "profile-settings":
-          showToast("Настройки профиля появятся в следующем обновлении.");
-          break;
         case "theme":
-          showToast("Сейчас используется светлая тема.");
+          goTo("settings");
           break;
         case "about":
           showToast("NOVA Mini App · идеи и планы в Telegram");
@@ -171,8 +251,9 @@
 
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
-    const prompt = input?.value.trim() || "";
-    if (!prompt) {
+    const draft = input?.value.trim() || "";
+    const suggestion = composerMode === "suggestion";
+    if (!draft) {
       if (status) {
         status.textContent = "Напиши, с чем помочь NOVA.";
         status.classList.add("error");
@@ -181,9 +262,11 @@
       return;
     }
 
-    if (new TextEncoder().encode(prompt).length > 2000) {
+    const prompt = suggestion ? suggestionPrefix + draft : draft;
+    const payload = JSON.stringify({ version: 1, action: "ask", prompt });
+    if (prompt.length > 2000 || new TextEncoder().encode(payload).length > 4096) {
       if (status) {
-        status.textContent = "Запрос слишком длинный. Максимум — 2000 символов.";
+        status.textContent = "Сообщение слишком длинное для Telegram. Сократи текст.";
         status.classList.add("error");
       }
       return;
@@ -196,10 +279,13 @@
     }
 
     try {
-      tg.sendData(JSON.stringify({ version: 1, action: "ask", prompt }));
+      tg.sendData(payload);
+      drafts[composerMode] = "";
+      if (input) input.value = "";
+      updateCounter();
       if (status) {
         status.classList.remove("error");
-        status.textContent = "Запрос отправлен. Ответ NOVA появится в этом Telegram-чате.";
+        status.textContent = suggestion ? "Предложение отправлено в чат с NOVA." : "Запрос отправлен. Ответ NOVA появится в этом Telegram-чате.";
       }
       if (sendButton) sendButton.disabled = true;
     } catch (_) {

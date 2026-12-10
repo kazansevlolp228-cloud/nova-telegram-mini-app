@@ -10,6 +10,17 @@
   const toast = document.querySelector("#toast");
   const searchInput = document.querySelector("#skill-search");
   const emptySearch = document.querySelector("#empty-search");
+  const storeSearch = document.querySelector("#store-search-input");
+  const storeEmpty = document.querySelector("#store-empty");
+  const productDialog = document.querySelector("#store-product-dialog");
+  const cartDialog = document.querySelector("#store-cart-dialog");
+  const cart = new Map();
+  const products = {
+    "sound-pro": { name: "NOVA Sound Pro", price: 24990, category: "АУДИО · БЕСПРОВОДНЫЕ", description: "Мягкое оголовье, чистый звук и спокойный минимализм. Пример карточки товара в демонстрационной витрине.", visual: "visual-headphones" },
+    "air-15": { name: "NOVA Air 15", price: 89990, category: "КОМПЬЮТЕРЫ · 15″", description: "Лёгкий корпус и большой экран для идей и задач. Характеристики и цена приведены для демонстрации интерфейса.", visual: "visual-laptop" },
+    "phone-x": { name: "NOVA Phone X", price: 59990, category: "МОБИЛЬНЫЕ · 256 ГБ", description: "Яркий экран и лаконичный корпус без лишних деталей. Пример описания для будущего каталога.", visual: "visual-phone" },
+    "watch-one": { name: "NOVA Watch One", price: 17990, category: "МОБИЛЬНЫЕ · АКСЕССУАРЫ", description: "Тихий помощник для привычек, дел и повседневного ритма.", visual: "visual-watch" },
+  };
   let toastTimer;
 
   const themeOptions = document.querySelector("#theme-options");
@@ -136,6 +147,71 @@
     if (counter && input) counter.textContent = `${input.value.length} / 2000`;
   };
 
+  const money = (amount) => `${new Intl.NumberFormat("ru-RU").format(amount)} ₽`;
+  const updateCart = () => {
+    const count = [...cart.values()].reduce((sum, quantity) => sum + quantity, 0);
+    document.querySelectorAll("#cart-count, #cart-count-inline").forEach((node) => { node.textContent = String(count); });
+    const list = document.querySelector("#cart-items");
+    const empty = document.querySelector("#cart-empty");
+    const total = document.querySelector("#cart-total-price");
+    if (!list || !empty || !total) return;
+    list.replaceChildren();
+    let sum = 0;
+    cart.forEach((quantity, id) => {
+      const product = products[id];
+      if (!product) return;
+      sum += product.price * quantity;
+      const row = document.createElement("div");
+      row.className = "cart-item";
+      const name = document.createElement("span");
+      name.textContent = product.name;
+      const controls = document.createElement("div");
+      controls.className = "cart-quantity";
+      const minus = document.createElement("button");
+      minus.type = "button"; minus.textContent = "−"; minus.setAttribute("aria-label", `Убрать один товар ${product.name}`);
+      minus.addEventListener("click", () => { quantity <= 1 ? cart.delete(id) : cart.set(id, quantity - 1); updateCart(); });
+      const amount = document.createElement("b"); amount.textContent = String(quantity);
+      const plus = document.createElement("button");
+      plus.type = "button"; plus.textContent = "+"; plus.setAttribute("aria-label", `Добавить один товар ${product.name}`);
+      plus.addEventListener("click", () => { cart.set(id, quantity + 1); updateCart(); });
+      controls.append(minus, amount, plus);
+      const price = document.createElement("b"); price.textContent = money(product.price * quantity);
+      row.append(name, controls, price); list.append(row);
+    });
+    empty.hidden = cart.size > 0;
+    total.textContent = money(sum);
+  };
+  const addToCart = (id) => {
+    if (!products[id]) return;
+    cart.set(id, (cart.get(id) || 0) + 1);
+    updateCart();
+    showToast(`${products[id].name} добавлен в демо-корзину`);
+  };
+  const filterProducts = () => {
+    const query = storeSearch?.value.trim().toLocaleLowerCase("ru-RU") || "";
+    const active = document.querySelector(".store-filter.active")?.dataset.storeFilter || "all";
+    let visible = 0;
+    document.querySelectorAll(".store-product").forEach((card) => {
+      const matches = (active === "all" || card.dataset.category === active) && card.textContent.toLocaleLowerCase("ru-RU").includes(query);
+      card.hidden = !matches;
+      if (matches) visible += 1;
+    });
+    if (storeEmpty) storeEmpty.hidden = visible > 0;
+  };
+  const openProduct = (id) => {
+    const product = products[id];
+    if (!product || !productDialog) return;
+    document.querySelector("#product-dialog-title").textContent = product.name;
+    document.querySelector("#product-dialog-category").textContent = product.category;
+    document.querySelector("#product-dialog-description").textContent = product.description;
+    document.querySelector("#product-dialog-price").textContent = money(product.price);
+    const visual = document.querySelector("#dialog-product-visual");
+    visual.className = `dialog-product-visual ${product.visual}`;
+    visual.innerHTML = document.querySelector(`[data-product="${id}"] .product-visual`).innerHTML;
+    document.querySelector("#dialog-add-button").onclick = () => { addToCart(id); productDialog.close(); };
+    productDialog.showModal();
+  };
+
   document.querySelectorAll("[data-screen-link]").forEach((button) => {
     button.addEventListener("click", (event) => {
       if (button.tagName === "A") event.preventDefault();
@@ -196,6 +272,19 @@
         case "start":
           openComposer();
           break;
+        case "open-nova-tech":
+          goTo("nova-tech");
+          break;
+        case "shop-now":
+          document.querySelector("#store-catalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          break;
+        case "open-cart":
+          updateCart();
+          cartDialog?.showModal();
+          break;
+        case "demo-checkout":
+          showToast("Оформление и оплата не подключены — это демо-витрина.");
+          break;
         case "new-project":
           openComposer("task", "Помоги начать новый проект. Сначала уточни его цель и предложи первые шаги.");
           break;
@@ -231,6 +320,18 @@
       }
     });
   });
+
+  storeSearch?.addEventListener("input", filterProducts);
+  document.querySelectorAll("[data-store-filter]").forEach((chip) => chip.addEventListener("click", () => {
+    document.querySelectorAll("[data-store-filter]").forEach((item) => item.classList.toggle("active", item === chip));
+    filterProducts();
+  }));
+  document.querySelectorAll("[data-add-to-cart]").forEach((button) => button.addEventListener("click", () => addToCart(button.dataset.addToCart)));
+  document.querySelectorAll("[data-open-product]").forEach((button) => button.addEventListener("click", () => openProduct(button.dataset.openProduct)));
+  document.querySelectorAll(".store-dialog").forEach((dialog) => dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  }));
+  updateCart();
 
   const telegramUser = tg?.initDataUnsafe?.user;
   if (telegramUser?.first_name) {

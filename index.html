@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="app.js?v=5" defer></script>
+  <script src="app.js?v=6" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -28,9 +28,9 @@
         <section class="hero hero-home">
           <div class="hero-copy">
             <p class="eyebrow"><span class="online-dot"></span> ТВОЙ AI-ПОМОЩНИК</p>
-            <h1 id="home-title">Привет,<br><span id="greeting-name">друг</span>!</h1>
-            <p class="hero-sub">Есть идея? Давай превратим её в первый понятный шаг.</p>
-            <button class="primary-button start-button" type="button" data-action="start"><span class="play-icon">▶</span><span>Начать работу</span><span class="button-arrow">↗</span></button>
+            <h1 id="home-title">Привет<span id="greeting-person" hidden>, <span id="greeting-name"></span></span>!</h1>
+            <p class="hero-sub">Я NOVA. Помогу придумать идею, написать текст или собрать сайт по твоему описанию.</p>
+            <button class="primary-button start-button" type="button" data-action="start"><span class="play-icon">▶</span><span>Дать задачу</span><span class="button-arrow">↗</span></button>
           </div>
           <div class="mascot-stage" aria-hidden="true">
             <div class="mascot-halo"></div><span class="mascot-star star-left">✦</span><span class="mascot-star star-right">✧</span>
@@ -39,7 +39,7 @@
               <ellipse cx="125" cy="224" rx="67" ry="13" fill="#7b6a58" opacity=".15"/><path d="M124 36c-3-17-12-24-25-22 11 8 13 17 10 29M132 37c5-14 16-18 29-13-12 4-17 11-17 21" fill="none" stroke="#6748d5" stroke-width="7" stroke-linecap="round"/><circle cx="99" cy="15" r="7" fill="#8b6bec"/><circle cx="160" cy="22" r="7" fill="#b9a7ff"/><path d="M81 63c0-12 9-21 21-21h48c12 0 21 9 21 21v19H81z" fill="url(#orb)"/><rect x="40" y="69" width="170" height="117" rx="48" fill="url(#orb)"/><rect x="54" y="82" width="142" height="87" rx="36" fill="url(#glass)"/><path d="M82 124c0-10 7-17 15-17s15 7 15 17-7 17-15 17-15-7-15-17Zm56 0c0-10 7-17 15-17s15 7 15 17-7 17-15 17-15-7-15-17Z" fill="#d9d2ff"/><path d="M91 123c4-5 9-5 13 0m43 0c4-5 9-5 13 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="m61 183-16 20h42l9-15m70 0 10 15h40l-17-20" fill="#6748d5"/><rect x="84" y="183" width="82" height="37" rx="18" fill="#8265e8"/><path d="m111 201 10 10 20-21" fill="none" stroke="#f7edff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
-          <div class="hero-note"><span class="note-mark">✦</span><span>Не знаешь, с чего начать? Просто расскажи мне.</span></div>
+          <div class="hero-note"><span class="note-mark">✦</span><span>Попробуй: «Сделай сайт кофейни с меню и часами работы».</span></div>
         </section>
 
         <section class="section-block superpowers-section">
@@ -125,7 +125,7 @@
       </section>
     </main>
 
-    <nav class="bottom-nav" aria-label="Основная навигация"><button class="nav-item active" type="button" data-screen-link="home"><span class="nav-home-icon">⌂</span><small>Главная</small></button><button class="nav-item" type="button" data-screen-link="catalog"><span class="nav-catalog-icon">▦</span><small>Каталог</small></button></nav>
+    <nav class="bottom-nav" aria-label="Основная навигация"><button class="nav-item active" type="button" data-screen-link="home" aria-current="page"><span class="nav-home-icon">⌂</span><small>Главная</small></button><button class="nav-item" type="button" data-screen-link="catalog"><span class="nav-catalog-icon">▦</span><small>Каталог</small></button></nav>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>

@@ -29,16 +29,37 @@
     toastTimer = window.setTimeout(() => toast.classList.remove("show"), 2600);
   };
 
+  let enterAnimation;
+  let focusTimer;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const goTo = (screenName) => {
     const target = document.querySelector(`[data-screen="${screenName}"]`);
-    if (!target) return;
+    if (!target || target.classList.contains("active")) return;
+    const previous = document.querySelector(".screen.active");
+    enterAnimation?.cancel();
+    window.clearTimeout(focusTimer);
     document.querySelectorAll(".screen").forEach((screen) => screen.classList.toggle("active", screen === target));
     const navScreen = screenName === "chat" || screenName === "profile" ? "" : screenName;
-    document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.screenLink === navScreen));
+    document.querySelectorAll(".nav-item").forEach((item) => {
+      const current = item.dataset.screenLink === navScreen;
+      item.classList.toggle("active", current);
+      if (current) item.setAttribute("aria-current", "page");
+      else item.removeAttribute("aria-current");
+    });
     const bottomNav = document.querySelector(".bottom-nav");
     if (bottomNav) bottomNav.hidden = !navScreen;
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    if (screenName === "chat") window.setTimeout(() => input?.focus({ preventScroll: true }), 180);
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (!reducedMotion.matches && target.animate) {
+      const forward = previous?.dataset.screen === "home" && screenName === "catalog";
+      const back = previous?.dataset.screen === "catalog" && screenName === "home";
+      const from = forward ? "translateX(12px)" : back ? "translateX(-12px)" : "translateY(7px)";
+      enterAnimation = target.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: "none" }], {
+        duration: 230, easing: "cubic-bezier(.22,.7,.25,1)",
+      });
+    }
+    if (screenName === "chat") {
+      focusTimer = window.setTimeout(() => input?.focus({ preventScroll: true }), reducedMotion.matches ? 0 : 175);
+    }
   };
 
   const searchSkills = () => {
@@ -136,7 +157,11 @@
     const displayName = telegramUser.first_name.trim().split(/\s+/)[0];
     const greeting = document.querySelector("#greeting-name");
     const initial = displayName.slice(0, 1).toLocaleUpperCase("ru-RU");
-    if (greeting) greeting.textContent = displayName;
+    const greetingPerson = document.querySelector("#greeting-person");
+    if (greeting && greetingPerson && telegramUser.first_name?.trim()) {
+      greeting.textContent = telegramUser.first_name.trim();
+      greetingPerson.hidden = false;
+    }
     document.querySelectorAll("#avatar-initial, #profile-initial").forEach((node) => { node.textContent = initial; });
     const handle = document.querySelector("#profile-handle");
     if (handle) handle.textContent = telegramUser.username ? `@${telegramUser.username}` : "Личное пространство NOVA";

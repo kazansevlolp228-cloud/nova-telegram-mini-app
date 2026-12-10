@@ -304,6 +304,17 @@
         case "notifications":
           showToast("Пока новых уведомлений нет.");
           break;
+        case "limits":
+          if (!tg) {
+            showToast("Открой Mini App через Telegram, чтобы посмотреть свои лимиты.");
+            break;
+          }
+          try {
+            tg.sendData(JSON.stringify({ version: 1, action: "limits" }));
+          } catch (_) {
+            showToast("Не удалось запросить лимиты. Закрой Mini App и открой её снова.");
+          }
+          break;
         case "settings":
         case "profile-settings":
         case "theme":
